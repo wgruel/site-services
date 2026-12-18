@@ -6,22 +6,34 @@ All PHP parts run on hdmy.de under `/teaching-tools/`. Shared services that seve
 
 ```
 /teaching-tools/
-├── config/                 locked by .htaccess (server/config/.htaccess): configs and data, never reachable by a browser
+├── config/                 locked by .htaccess (config/.htaccess from this repo): configs and data, never reachable by a browser
 │   ├── .htaccess
-│   ├── feedback-config.php     from server/feedback-relay/config.example.php
+│   ├── feedback-config.php     from feedback-relay/config.example.php
 │   ├── community-config.php    from community-share/config.example.php
-│   ├── rating-config.php       from server/rating/config.example.php
-│   ├── menu-config.php         from server/menu-admin/config.example.php
+│   ├── rating-config.php       from rating/config.example.php
+│   ├── menu-config.php         from menu-admin/config.example.php
 │   └── feedback-data/, community-data/, rating-data/, menu-daten/   created by the scripts
 ├── shared/                 services used by several tools
-│   ├── feedback/feedback.php                      server/feedback-relay/
+│   ├── feedback/feedback.php                      feedback-relay/
 │   ├── community/share.php                        community-share/ (workshops and competencies from the community)
-│   ├── rating/rating.php, admin.php, _common.php  server/rating/
-│   └── menu/status.php, admin.php, _common.php    server/menu-admin/
+│   ├── rating/rating.php, admin.php, _common.php  rating/
+│   └── menu/status.php, admin.php, _common.php    menu-admin/
 ├── learning-fair/          tool-specific parts of the Knowledge Map (empty for now)
 ├── itx/                    tool-specific parts of it2/itx (empty for now)
 └── research/               tool-specific parts for research (empty for now)
 ```
+
+Repository folder → server folder:
+
+| Repository | Server |
+| --- | --- |
+| `config/.htaccess` | `/teaching-tools/config/.htaccess` |
+| `feedback-relay/feedback.php` | `/teaching-tools/shared/feedback/` |
+| `community-share/share.php` | `/teaching-tools/shared/community/` |
+| `rating/*.php` | `/teaching-tools/shared/rating/` |
+| `menu-admin/*.php` | `/teaching-tools/shared/menu/` |
+| `*/config.example.php` | not uploaded; filled in as `/teaching-tools/config/<name>-config.php` |
+| `README.md`, `LICENSE`, `.gitignore` | not uploaded |
 
 Each script finds its config at `../../config/<name>-config.php` relative to its own folder. A different place is possible via the constant at the top of each script or an environment variable (`FEEDBACK_CONFIG`, `RATING_CONFIG`, `MENU_CONFIG`). Every script refuses to run if its config or data folder could be fetched by a browser.
 
