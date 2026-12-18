@@ -1,197 +1,218 @@
 <?php
 /**
- * Feedback-Relay: nimmt Feedback vom Feedback-Button entgegen und legt daraus ein GitHub-Issue an.
+ * Feedback relay: receives feedback from the feedback button and turns it into a GitHub issue.
  *
- * - Ein Skript für mehrere Seiten (z. B. Knowledge Map und it2). Welche Seite welches Repository
- *   beschreibt, steht in der Konfigurationsdatei (siehe config.example.php).
- * - Das Skript ruft ausschließlich „Issue anlegen“ auf (POST /repos/{repo}/issues). Es kann keine
- *   Issues lesen, ändern, kommentieren, schließen oder löschen.
- * - Titel, Label und Aufbau des Issues legt das Skript fest; Absendende können kein Label und kein
- *   anderes Repository wählen. HTML-Kommentare und @-Erwähnungen im Text werden entschärft, damit
- *   Feedback nie als Story, Knoten oder Kurs erkannt wird und niemanden benachrichtigt.
- * - Die E-Mail-Adresse kommt nicht ins Issue, sondern nur in eine Datei auf dem Server.
- * - Der GitHub-Token steht nur in der Konfigurationsdatei außerhalb des Web-Verzeichnisses.
+ * - One script for several sites (e.g. Knowledge Map and it2). Which site maps to which repository
+ *   is defined in the config file (see config.example.php).
+ * - The script only calls "create issue" (POST /repos/{repo}/issues). It cannot read, edit, comment on,
+ *   close or delete issues.
+ * - Title, label and layout of the issue are fixed by the script; senders cannot choose a label or another
+ *   repository. HTML comments and @-mentions in the text are defused so that feedback is never detected
+ *   as a story, node or course and never notifies anyone.
+ * - The e-mail address never goes into the issue, only into a file on the server.
+ * - The GitHub token is stored only in the protected config file.
+ * - User-facing messages stay in German because the sites are German.
  *
- * Anfrage:  POST, Content-Type: application/json
- *           {"ziel":"knowledge-map","kontext":"…","url":"…","email":"…","verbesserung":"…","vorschlag":"…","website":""}
- * Antwort:  200 {"nummer": 123}   oder   4xx/5xx {"fehler": "…"}
+ * Request:  POST, Content-Type: application/json
+ *           {"target":"knowledge-map","context":"…","url":"…","email":"…","improvement":"…","suggestion":"…","website":""}
+ *           The German field names of older clients (ziel, kontext, verbesserung, vorschlag) are still accepted.
+ * Response: 200 {"number": 123}   or   4xx/5xx {"error": "…"}
+ *           Both also carry the old keys "nummer" and "fehler" for older clients.
  */
 declare(strict_types=1);
 
 const MAX_BODY = 20000;
 
-function antwort(int $status, array $daten): void
+function respond(int $status, array $data): void
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     header('X-Content-Type-Options: nosniff');
-    echo json_encode($daten, JSON_UNESCAPED_UNICODE);
+    // Legacy keys for older clients
+    if (array_key_exists('number', $data)) {
+        $data['nummer'] = $data['number'];
+    }
+    if (isset($data['error'])) {
+        $data['fehler'] = $data['error'];
+    }
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-/** Text so entschärfen, dass er im Issue nur als Text erscheint. */
-function entschaerfen(string $t, int $max): string
+/** Defuse text so that it shows up in the issue as plain text only. */
+function defuse(string $t, int $max): string
 {
     $t = str_replace(["\r\n", "\r"], "\n", $t);
     $t = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $t) ?? '';
     $t = mb_substr(trim($t), 0, $max);
-    $t = str_replace('<', '&lt;', $t);                      // keine HTML-Kommentare oder Tags (Story-Markierungen)
-    $t = preg_replace('/@(?=[A-Za-z0-9_-])/u', "@\u{200B}", $t) ?? '';  // keine Erwähnungen
+    $t = str_replace('<', '&lt;', $t);                      // no HTML comments or tags (story markers)
+    $t = preg_replace('/@(?=[A-Za-z0-9_-])/u', "@\u{200B}", $t) ?? '';  // no mentions
     return $t;
 }
 
-function einzeilig(string $t, int $max): string
+function single_line(string $t, int $max): string
 {
-    return entschaerfen(preg_replace('/\s+/u', ' ', $t) ?? '', $max);
+    return defuse(preg_replace('/\s+/u', ' ', $t) ?? '', $max);
 }
 
-// ---------- Konfiguration ----------
-// Pfad zur Konfigurationsdatei: hier anpassen oder Umgebungsvariable FEEDBACK_CONFIG setzen.
-// Standard: geschützter Unterordner config/ neben dem Skript, z. B. <Web>/teaching-tools/config/feedback-config.php.
-// Liegt die Datei im Web-Verzeichnis, muss ihr Ordner (oder ein Ordner darüber) eine .htaccess mit „Require all denied“
-// haben; sonst verweigert das Skript den Dienst. Ein Ordner außerhalb des Web-Verzeichnisses geht ebenfalls.
-const CONFIG_PFAD = __DIR__ . '/config/feedback-config.php';
+// ---------- Config ----------
+// Path to the config file: change it here or set the environment variable FEEDBACK_CONFIG.
+// Default: protected sub folder config/ next to the script, e.g. <web>/teaching-tools/config/feedback-config.php.
+// If the file is inside the web root, its folder (or a folder above it) must contain an .htaccess with "Require all denied";
+// otherwise the script refuses to run. A folder outside the web root works as well.
+const CONFIG_PATH = __DIR__ . '/config/feedback-config.php';
 
-/** true, wenn $pfad per Browser abrufbar wäre: im Web-Verzeichnis und ohne sperrende .htaccess. */
-function imWebVerzeichnis(string $pfad): bool
+/** true if $path could be fetched by a browser: inside the web root and not blocked by an .htaccess. */
+function is_public(string $path): bool
 {
     $root = realpath((string)($_SERVER['DOCUMENT_ROOT'] ?? ''));
-    $echt = realpath($pfad);
-    if (!$root || !$echt || !str_starts_with($echt . '/', rtrim($root, '/') . '/')) {
+    $real = realpath($path);
+    if (!$root || !$real || !str_starts_with($real . '/', rtrim($root, '/') . '/')) {
         return false;
     }
-    // Ordner bis hinauf zum Web-Verzeichnis nach einer .htaccess absuchen, die jeden Abruf sperrt
-    for ($d = is_dir($echt) ? $echt : dirname($echt); strlen($d) >= strlen($root); $d = dirname($d)) {
-        $h = @file_get_contents($d . '/.htaccess');
-        if ($h !== false && preg_match('/^\s*(Require\s+all\s+denied|Deny\s+from\s+all)\b/mi', $h)) {
+    // Walk up to the web root looking for an .htaccess that denies all requests
+    for ($dir = is_dir($real) ? $real : dirname($real); strlen($dir) >= strlen($root); $dir = dirname($dir)) {
+        $ht = @file_get_contents($dir . '/.htaccess');
+        if ($ht !== false && preg_match('/^\s*(Require\s+all\s+denied|Deny\s+from\s+all)\b/mi', $ht)) {
             return false;
         }
-        if ($d === dirname($d)) {
+        if ($dir === dirname($dir)) {
             break;
         }
     }
     return true;
 }
 
-$configPfad = getenv('FEEDBACK_CONFIG') ?: CONFIG_PFAD;
-if (!is_readable($configPfad)) {
-    antwort(500, ['fehler' => 'Relay ist nicht eingerichtet.']);
+$configPath = getenv('FEEDBACK_CONFIG') ?: CONFIG_PATH;
+if (!is_readable($configPath)) {
+    respond(500, ['error' => 'Relay ist nicht eingerichtet.']);
 }
-if (imWebVerzeichnis($configPfad)) {
-    error_log('feedback-relay: Konfiguration liegt im Web-Verzeichnis: ' . $configPfad);
-    antwort(500, ['fehler' => 'Relay ist unsicher eingerichtet.']);
+if (is_public($configPath)) {
+    error_log('feedback-relay: config file is publicly reachable: ' . $configPath);
+    respond(500, ['error' => 'Relay ist unsicher eingerichtet.']);
 }
-$cfg = require $configPfad;
-$ziele = $cfg['ziele'] ?? [];
+$cfg = require $configPath;
+// Config keys: English names first, the old German names still work
+$opt = fn(string $en, string $de, mixed $default = null): mixed => $cfg[$en] ?? $cfg[$de] ?? $default;
+$targets = (array)$opt('targets', 'ziele', []);
 $label = (string)($cfg['label'] ?? 'feedback');
-$datenordner = rtrim((string)($cfg['datenordner'] ?? (dirname($configPfad) . '/feedback-daten')), '/');
+$dataDir = rtrim((string)$opt('data_dir', 'datenordner', dirname($configPath) . '/feedback-data'), '/');
 
 // ---------- CORS ----------
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-$erlaubt = [];
-foreach ($ziele as $z) {
-    foreach ($z['origins'] ?? [] as $o) {
-        $erlaubt[] = rtrim($o, '/');
+$allowed = [];
+foreach ($targets as $t) {
+    foreach ($t['origins'] ?? [] as $o) {
+        $allowed[] = rtrim($o, '/');
     }
 }
-if ($origin !== '' && in_array($origin, $erlaubt, true)) {
+if ($origin !== '' && in_array($origin, $allowed, true)) {
     header('Access-Control-Allow-Origin: ' . $origin);
     header('Vary: Origin');
     header('Access-Control-Allow-Methods: POST, OPTIONS');
     header('Access-Control-Allow-Headers: Content-Type');
     header('Access-Control-Max-Age: 86400');
 }
-$methode = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-if ($methode === 'OPTIONS') {
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if ($method === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
-if ($methode !== 'POST') {
+if ($method !== 'POST') {
     header('Allow: POST, OPTIONS');
-    antwort(405, ['fehler' => 'Nur POST.']);
+    respond(405, ['error' => 'Nur POST.']);
 }
-if ($origin === '' || !in_array($origin, $erlaubt, true)) {
-    antwort(403, ['fehler' => 'Diese Seite darf kein Feedback senden.']);
+if ($origin === '' || !in_array($origin, $allowed, true)) {
+    respond(403, ['error' => 'Diese Seite darf kein Feedback senden.']);
 }
 
-// ---------- Eingabe ----------
-$roh = file_get_contents('php://input', false, null, 0, MAX_BODY + 1);
-if ($roh === false || strlen($roh) > MAX_BODY) {
-    antwort(413, ['fehler' => 'Zu lang.']);
+// ---------- Input ----------
+$raw = file_get_contents('php://input', false, null, 0, MAX_BODY + 1);
+if ($raw === false || strlen($raw) > MAX_BODY) {
+    respond(413, ['error' => 'Zu lang.']);
 }
-$d = json_decode($roh, true);
-if (!is_array($d)) {
-    antwort(400, ['fehler' => 'Ungültige Anfrage.']);
+$in = json_decode($raw, true);
+if (!is_array($in)) {
+    respond(400, ['error' => 'Ungültige Anfrage.']);
 }
-$s = fn(string $k): string => is_string($d[$k] ?? null) ? $d[$k] : '';
+// Field by English name, falling back to the German name of older clients
+$str = function (string $en, string $de = '') use ($in): string {
+    foreach ([$en, $de] as $k) {
+        if ($k !== '' && is_string($in[$k] ?? null)) {
+            return $in[$k];
+        }
+    }
+    return '';
+};
 
-// Ziel: ausdrücklich angegeben oder aus der Herkunft abgeleitet; die Herkunft muss zum Ziel passen
-$zielName = $s('ziel');
-if ($zielName === '') {
-    foreach ($ziele as $name => $z) {
-        if (in_array($origin, array_map(fn($o) => rtrim($o, '/'), $z['origins'] ?? []), true)) {
-            $zielName = (string)$name;
+// Target: given explicitly or derived from the origin; the origin must match the target
+$originsOf = fn(array $t): array => array_map(fn($o) => rtrim($o, '/'), $t['origins'] ?? []);
+$targetName = $str('target', 'ziel');
+if ($targetName === '') {
+    foreach ($targets as $name => $t) {
+        if (in_array($origin, $originsOf($t), true)) {
+            $targetName = (string)$name;
             break;
         }
     }
 }
-$ziel = $ziele[$zielName] ?? null;
-if (!$ziel || !in_array($origin, array_map(fn($o) => rtrim($o, '/'), $ziel['origins'] ?? []), true)) {
-    antwort(403, ['fehler' => 'Unbekanntes Ziel.']);
+$target = $targets[$targetName] ?? null;
+if (!$target || !in_array($origin, $originsOf($target), true)) {
+    respond(403, ['error' => 'Unbekanntes Ziel.']);
 }
 
-// Honigtopf: Bots füllen das versteckte Feld; sie bekommen eine scheinbare Bestätigung
-if (trim($s('website')) !== '') {
-    antwort(200, ['nummer' => null]);
+// Honeypot: bots fill the hidden field and get a fake confirmation
+if (trim($str('website')) !== '') {
+    respond(200, ['number' => null]);
 }
 
-$verbesserung = trim($s('verbesserung'));
-$vorschlag = trim($s('vorschlag'));
-$kontext = trim($s('kontext'));
-$url = trim($s('url'));
-$email = trim($s('email'));
-if (mb_strlen($verbesserung) < 5 || mb_strlen($verbesserung) > 2000 || mb_strlen($vorschlag) > 2000) {
-    antwort(400, ['fehler' => 'Bitte beschreiben Sie kurz, was verbessert werden könnte (höchstens 2000 Zeichen).']);
+$improvement = trim($str('improvement', 'verbesserung'));
+$suggestion = trim($str('suggestion', 'vorschlag'));
+$context = trim($str('context', 'kontext'));
+$url = trim($str('url'));
+$email = trim($str('email'));
+if (mb_strlen($improvement) < 5 || mb_strlen($improvement) > 2000 || mb_strlen($suggestion) > 2000) {
+    respond(400, ['error' => 'Bitte beschreiben Sie kurz, was verbessert werden könnte (höchstens 2000 Zeichen).']);
 }
 if ($email !== '' && (mb_strlen($email) > 200 || !filter_var($email, FILTER_VALIDATE_EMAIL))) {
-    antwort(400, ['fehler' => 'Die E-Mail-Adresse ist ungültig.']);
+    respond(400, ['error' => 'Die E-Mail-Adresse ist ungültig.']);
 }
-// Nur Adressen der eigenen Seite übernehmen
+// Only keep URLs of the sending site
 if (!str_starts_with($url, $origin . '/')) {
     $url = '';
 }
 
-// ---------- Begrenzung ----------
-if (!is_dir($datenordner) && !@mkdir($datenordner, 0700, true)) {
-    antwort(500, ['fehler' => 'Relay kann nicht speichern.']);
+// ---------- Rate limit ----------
+if (!is_dir($dataDir) && !@mkdir($dataDir, 0700, true)) {
+    respond(500, ['error' => 'Relay kann nicht speichern.']);
 }
-if (imWebVerzeichnis($datenordner)) {
-    error_log('feedback-relay: Datenordner liegt im Web-Verzeichnis: ' . $datenordner);
-    antwort(500, ['fehler' => 'Relay ist unsicher eingerichtet.']);
+if (is_public($dataDir)) {
+    error_log('feedback-relay: data folder is publicly reachable: ' . $dataDir);
+    respond(500, ['error' => 'Relay ist unsicher eingerichtet.']);
 }
-$jetzt = time();
-$ipHash = hash('sha256', ($cfg['salz'] ?? 'feedback') . '|' . ($_SERVER['REMOTE_ADDR'] ?? ''));
-$limitDatei = $datenordner . '/limit.json';
-$fh = fopen($limitDatei, 'c+');
+$now = time();
+$ipHash = hash('sha256', $opt('salt', 'salz', 'feedback') . '|' . ($_SERVER['REMOTE_ADDR'] ?? ''));
+$limitFile = $dataDir . '/limit.json';
+$fh = fopen($limitFile, 'c+');
 if (!$fh || !flock($fh, LOCK_EX)) {
-    antwort(500, ['fehler' => 'Relay kann nicht speichern.']);
+    respond(500, ['error' => 'Relay kann nicht speichern.']);
 }
 $limits = json_decode(stream_get_contents($fh) ?: '{}', true) ?: [];
-foreach ($limits as $k => $zeiten) {
-    $limits[$k] = array_values(array_filter($zeiten, fn($t) => $t > $jetzt - 86400));
+foreach ($limits as $k => $times) {
+    $limits[$k] = array_values(array_filter($times, fn($t) => $t > $now - 86400));
     if (!$limits[$k]) {
         unset($limits[$k]);
     }
 }
-$proStunde = count(array_filter($limits[$ipHash] ?? [], fn($t) => $t > $jetzt - 3600));
-$proTag = array_sum(array_map('count', $limits));
-if ($proStunde >= (int)($cfg['limit_pro_stunde'] ?? 5) || $proTag >= (int)($cfg['limit_pro_tag'] ?? 100)) {
+$perHour = count(array_filter($limits[$ipHash] ?? [], fn($t) => $t > $now - 3600));
+$perDay = array_sum(array_map('count', $limits));
+if ($perHour >= (int)$opt('limit_per_hour', 'limit_pro_stunde', 5) || $perDay >= (int)$opt('limit_per_day', 'limit_pro_tag', 100)) {
     flock($fh, LOCK_UN);
     fclose($fh);
-    antwort(429, ['fehler' => 'Gerade sind zu viele Rückmeldungen eingegangen. Bitte später noch einmal versuchen.']);
+    respond(429, ['error' => 'Gerade sind zu viele Rückmeldungen eingegangen. Bitte später noch einmal versuchen.']);
 }
-$limits[$ipHash][] = $jetzt;
+$limits[$ipHash][] = $now;
 ftruncate($fh, 0);
 rewind($fh);
 fwrite($fh, json_encode($limits));
@@ -199,55 +220,56 @@ fflush($fh);
 flock($fh, LOCK_UN);
 fclose($fh);
 
-// ---------- Issue anlegen ----------
-$kontextText = einzeilig($kontext !== '' ? $kontext : 'Startseite', 200);
-$titel = 'Feedback: ' . mb_substr($kontextText, 0, 80);
-$body = "**Seite/Element:** {$kontextText}\n"
-    . ($url !== '' ? '**URL:** ' . einzeilig($url, 500) . "\n" : '')
-    . "\n### Was könnte verbessert werden?\n" . entschaerfen($verbesserung, 2000)
-    . "\n\n### Wie sollte es aussehen?\n" . ($vorschlag !== '' ? entschaerfen($vorschlag, 2000) : '–')
+// ---------- Create the issue ----------
+$contextText = single_line($context !== '' ? $context : 'Startseite', 200);
+$title = 'Feedback: ' . mb_substr($contextText, 0, 80);
+$body = "**Seite/Element:** {$contextText}\n"
+    . ($url !== '' ? '**URL:** ' . single_line($url, 500) . "\n" : '')
+    . "\n### Was könnte verbessert werden?\n" . defuse($improvement, 2000)
+    . "\n\n### Wie sollte es aussehen?\n" . ($suggestion !== '' ? defuse($suggestion, 2000) : '–')
     . "\n\n---\n_Über den Feedback-Button eingereicht" . ($email !== '' ? '; Rückfragen möglich (Adresse liegt nur auf dem Server)' : '') . "._";
 
-$api = rtrim((string)($cfg['api'] ?? 'https://api.github.com'), '/'); // nur für Tests ändern
-$ch = curl_init($api . '/repos/' . $ziel['repo'] . '/issues');
+$api = rtrim((string)($cfg['api'] ?? 'https://api.github.com'), '/'); // change only for tests
+$ch = curl_init($api . '/repos/' . $target['repo'] . '/issues');
 curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_TIMEOUT => 15,
     CURLOPT_HTTPHEADER => [
         'Accept: application/vnd.github+json',
-        'Authorization: Bearer ' . $ziel['token'],
+        'Authorization: Bearer ' . $target['token'],
         'X-GitHub-Api-Version: 2022-11-28',
         'User-Agent: feedback-relay',
         'Content-Type: application/json',
     ],
-    CURLOPT_POSTFIELDS => json_encode(['title' => $titel, 'body' => $body, 'labels' => [$label]], JSON_UNESCAPED_UNICODE),
+    CURLOPT_POSTFIELDS => json_encode(['title' => $title, 'body' => $body, 'labels' => [$label]], JSON_UNESCAPED_UNICODE),
 ]);
 $res = curl_exec($ch);
 $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
 curl_close($ch);
 $issue = is_string($res) ? json_decode($res, true) : null;
 if ($code !== 201 || !is_array($issue) || !isset($issue['number'])) {
-    error_log('feedback-relay: GitHub antwortet ' . $code . ' für ' . $ziel['repo']);
-    antwort(502, ['fehler' => 'GitHub hat das Feedback nicht angenommen.']);
+    error_log('feedback-relay: GitHub answered ' . $code . ' for ' . $target['repo']);
+    respond(502, ['error' => 'GitHub hat das Feedback nicht angenommen.']);
 }
-$nummer = (int)$issue['number'];
+$number = (int)$issue['number'];
 
-// ---------- E-Mail nur auf dem Server ----------
+// ---------- E-mail only on the server ----------
 if ($email !== '') {
-    $zeile = [date('c', $jetzt), $zielName, (string)$nummer, $email];
-    $f = fopen($datenordner . '/rueckfragen.csv', 'a');
+    $row = [date('c', $now), $targetName, (string)$number, $email];
+    $f = fopen($dataDir . '/follow-ups.csv', 'a');
     if ($f) {
         flock($f, LOCK_EX);
-        fputcsv($f, $zeile, ',', '"', '');
+        fputcsv($f, $row, ',', '"', '');
         flock($f, LOCK_UN);
         fclose($f);
     }
 }
-if (!empty($cfg['mail_an'])) {
-    $text = "Neues Feedback (#{$nummer}) für {$ziel['repo']}\nhttps://github.com/{$ziel['repo']}/issues/{$nummer}\n"
+$mailTo = (string)$opt('mail_to', 'mail_an', '');
+if ($mailTo !== '') {
+    $text = "Neues Feedback (#{$number}) für {$target['repo']}\nhttps://github.com/{$target['repo']}/issues/{$number}\n"
         . ($email !== '' ? "Rückfragen an: {$email}\n" : '');
-    @mail((string)$cfg['mail_an'], "Feedback #{$nummer} ({$zielName})", $text);
+    @mail($mailTo, "Feedback #{$number} ({$targetName})", $text);
 }
 
-antwort(200, ['nummer' => $nummer]);
+respond(200, ['number' => $number]);

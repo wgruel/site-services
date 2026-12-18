@@ -11,7 +11,7 @@ Ein kleines PHP-Skript auf Ihrem eigenen Server. Es nimmt Feedback vom Feedback-
   - Knowledge Map: Die Issue-Sicherung und der Wissensgraph übernehmen nur Issues mit Markierung, Feedback-Issues also nie.
   - it2: Die Seite blendet Issues mit dem Label `feedback` in allen Ansichten aus.
   - Andere Plattformen, die Issues dieser Repositories lesen, sollten Issues mit dem Label `feedback` ebenfalls ausfiltern.
-- **E-Mail-Adresse:** Sie kommt nicht ins Issue. Das Skript speichert sie nur in `rueckfragen.csv` im Datenordner auf dem Server (Datum, Ziel, Issue-Nummer, Adresse).
+- **E-Mail-Adresse:** Sie kommt nicht ins Issue. Das Skript speichert sie nur in `follow-ups.csv` im Datenordner auf dem Server (Datum, Ziel, Issue-Nummer, Adresse).
 - **Spam-Schutz:** verstecktes Feld (Honigtopf), Längenbegrenzung, höchstens 5 Rückmeldungen pro Stunde je Absender und 100 pro Tag insgesamt (einstellbar). IP-Adressen werden nur als Hash gespeichert und nach 24 Stunden verworfen.
 - **Token:** Der Token liegt nur in der Konfigurationsdatei außerhalb des Web-Verzeichnisses. Das Skript verweigert den Dienst, wenn die Konfiguration oder der Datenordner im Web-Verzeichnis liegt.
 
@@ -47,14 +47,14 @@ Standard (wie auf hdmy.de unter `/teaching-tools/`):
 <Web>/teaching-tools/feedback.php                  ← das Skript
 <Web>/teaching-tools/config/.htaccess              ← aus server/config/.htaccess, sperrt den Ordner
 <Web>/teaching-tools/config/feedback-config.php    ← Konfiguration mit Tokens
-<Web>/teaching-tools/config/feedback-daten/        ← legt das Skript selbst an (Begrenzung, E-Mail-Adressen)
+<Web>/teaching-tools/config/feedback-data/        ← legt das Skript selbst an (Begrenzung, E-Mail-Adressen)
 ```
 
 1. Ordner `config/` neben `feedback.php` anlegen und `server/config/.htaccess` hineinlegen. Prüfen, dass eine Testdatei darin mit „403 Forbidden“ abgewiesen wird.
-2. `config.example.php` als `config/feedback-config.php` speichern und ausfüllen: beide Tokens, ein zufälliges `salz` und bei Bedarf `mail_an` für eine kurze Benachrichtigung je Feedback. Rechte: `chmod 600`.
-3. `feedback.php` hochladen. Ein anderer Ort für die Konfiguration geht über `CONFIG_PFAD` oben im Skript oder die Umgebungsvariable `FEEDBACK_CONFIG`; ein Ordner außerhalb des Web-Verzeichnisses ist ebenfalls erlaubt. Liegt die Konfiguration im Web-Verzeichnis ohne sperrende `.htaccess`, verweigert das Skript den Dienst.
+2. `config.example.php` als `config/feedback-config.php` speichern und ausfüllen: beide Tokens, ein zufälliges `salt` und bei Bedarf `mail_to` für eine kurze Benachrichtigung je Feedback. Rechte: `chmod 600`.
+3. `feedback.php` hochladen. Ein anderer Ort für die Konfiguration geht über `CONFIG_PATH` oben im Skript oder die Umgebungsvariable `FEEDBACK_CONFIG`; ein Ordner außerhalb des Web-Verzeichnisses ist ebenfalls erlaubt. Liegt die Konfiguration im Web-Verzeichnis ohne sperrende `.htaccess`, verweigert das Skript den Dienst.
 
-Kurzer Test im Terminal (sollte `{"fehler":"Nur POST."}` liefern):
+Kurzer Test im Terminal (sollte `{"error":"Nur POST.","fehler":"Nur POST."}` liefern):
 
 ```
 curl https://IHR-SERVER/feedback.php
@@ -72,7 +72,9 @@ Danach einmal auf jeder Seite Feedback senden. Unter den Issues mit dem Label `f
 ```
 POST /feedback.php
 Content-Type: application/json
-{"ziel":"knowledge-map" | "it2", "kontext":"…", "url":"…", "email":"…", "verbesserung":"…", "vorschlag":"…", "website":""}
+{"target":"knowledge-map" | "it2", "context":"…", "url":"…", "email":"…", "improvement":"…", "suggestion":"…", "website":""}
 ```
 
-Antwort: `200 {"nummer": 123}`. Bei Fehlern kommt `4xx/5xx {"fehler": "…"}` zurück (403 bei falscher Herkunft, 429 bei zu vielen Rückmeldungen, 502 wenn GitHub ablehnt). Fehlt `ziel`, leitet das Skript es aus der Herkunft ab.
+Antwort: `200 {"number": 123}`. Bei Fehlern kommt `4xx/5xx {"error": "…"}` zurück (403 bei falscher Herkunft, 429 bei zu vielen Rückmeldungen, 502 wenn GitHub ablehnt). Fehlt `target`, leitet das Skript es aus der Herkunft ab.
+
+Ältere Clients schicken die deutschen Feldnamen (`ziel`, `kontext`, `verbesserung`, `vorschlag`) und lesen `nummer` bzw. `fehler`. Beides funktioniert weiter: Das Skript nimmt beide Feldnamen an und liefert die alten Schlüssel zusätzlich mit. Auch eine ältere `feedback-config.php` mit deutschen Schlüsseln (`ziele`, `datenordner`, `salz`, `mail_an`, `limit_pro_stunde`, `limit_pro_tag`) wird weiter gelesen.

@@ -1,33 +1,36 @@
 <?php
 /*
- * Vorlage für feedback-config.php. Die echte Datei gehört in den per .htaccess gesperrten Ordner teaching-tools/config/ (oder außerhalb des Web-Verzeichnisses),
- * Anderer Ort: CONFIG_PFAD in feedback.php oder Umgebungsvariable FEEDBACK_CONFIG.
- * Nie ins Repository einchecken: Sie enthält die Tokens.
+ * Template for feedback-config.php. Put the real file into the folder teaching-tools/config/, which is locked
+ * by an .htaccess (or outside the web root).
+ * Other location: CONFIG_PATH in feedback.php or the environment variable FEEDBACK_CONFIG.
+ * Never commit it to the repository: it contains the tokens.
+ * Older config files with German keys (ziele, datenordner, salz, mail_an, limit_pro_stunde, limit_pro_tag)
+ * keep working.
  *
- * Je Ziel ein eigener fein begrenzter Token (Fine-grained personal access token), weil ein solcher
- * Token nur für Repositories EINES Besitzers gilt (Organisation learning-fair bzw. Konto wgruel).
- * Rechte: Repository access → „Only select repositories“ → nur das eine Repository;
- *         Repository permissions → Issues: „Read and write“ (Metadata: Read-only wird automatisch gesetzt).
- *         Sonst nichts.
+ * One fine-grained personal access token per target, because such a token only covers repositories
+ * of ONE owner (organisation learning-fair or account wgruel).
+ * Permissions: Repository access → "Only select repositories" → just that one repository;
+ *              Repository permissions → Issues: "Read and write" (Metadata: read-only is set automatically).
+ *              Nothing else.
  */
 return [
-    'ziele' => [
+    'targets' => [
         'knowledge-map' => [
             'repo'    => 'learning-fair/knowledge-map',
-            'token'   => 'github_pat_HIER_EINTRAGEN',
+            'token'   => 'github_pat_PUT_TOKEN_HERE',
             'origins' => ['https://learning-fair.github.io'],
         ],
         'it2' => [
             'repo'    => 'wgruel/it2',
-            'token'   => 'github_pat_HIER_EINTRAGEN',
+            'token'   => 'github_pat_PUT_TOKEN_HERE',
             'origins' => ['https://wgruel.github.io'],
         ],
     ],
-    'label'            => 'feedback',
-    // Ordner für Begrenzung und E-Mail-Adressen; außerhalb des Web-Verzeichnisses, nur für PHP schreibbar
-    'datenordner'      => __DIR__ . '/feedback-daten',
-    'limit_pro_stunde' => 5,     // je Absender (IP, nur als Hash gespeichert, 24 Stunden lang)
-    'limit_pro_tag'    => 100,   // für alle zusammen
-    'salz'             => 'HIER_EINE_ZUFAELLIGE_ZEICHENKETTE',
-    'mail_an'          => '',    // optional: Adresse für eine kurze Benachrichtigung je Feedback (PHP mail())
+    'label'          => 'feedback',
+    // Folder for the rate limit and e-mail addresses; inside the locked config folder or outside the web root
+    'data_dir'       => __DIR__ . '/feedback-data',
+    'limit_per_hour' => 5,     // per sender (IP, stored only as a hash, for 24 hours)
+    'limit_per_day'  => 100,   // for all senders together
+    'salt'           => 'PUT_A_RANDOM_STRING_HERE',
+    'mail_to'        => '',    // optional: address for a short notification per feedback (PHP mail())
 ];

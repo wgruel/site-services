@@ -1,4 +1,4 @@
-# Sperrt jeden Abruf dieses Ordners per Browser. PHP kann die Dateien weiterhin einlesen.
+# Blocks every browser request to this folder. PHP can still read the files.
 <IfModule mod_authz_core.c>
   Require all denied
 </IfModule>
