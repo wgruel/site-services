@@ -5,13 +5,13 @@
  * variable COMMUNITY_CONFIG. Never commit it to the repository: it contains the token.
  *
  * Token: fine-grained personal access token, resource owner "learning-fair",
- *        Repository access → Only select repositories → community-workshops,
+ *        Repository access → Only select repositories → knowledge-map (the token of the feedback relay works too),
  *        Repository permissions → Issues: "Read and write" (Metadata: read-only is set automatically). Nothing else.
  */
 return [
     'targets' => [
         'learning-fair' => [
-            'repo'    => 'learning-fair/community-workshops',
+            'repo'    => 'learning-fair/knowledge-map',
             'token'   => 'github_pat_PUT_TOKEN_HERE',
             'origins' => ['https://learning-fair.github.io'],
         ],

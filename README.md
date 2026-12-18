@@ -15,7 +15,7 @@ All PHP parts run on hdmy.de under `/teaching-tools/`. Shared services that seve
 │   └── feedback-data/, community-data/, rating-data/, menu-daten/   created by the scripts
 ├── shared/                 services used by several tools
 │   ├── feedback/feedback.php                      server/feedback-relay/
-│   ├── community/share.php                        community-share/ (workshops for the community gallery)
+│   ├── community/share.php                        community-share/ (workshops and competencies from the community)
 │   ├── rating/rating.php, admin.php, _common.php  server/rating/
 │   └── menu/status.php, admin.php, _common.php    server/menu-admin/
 ├── learning-fair/          tool-specific parts of the Knowledge Map (empty for now)
