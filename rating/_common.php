@@ -18,10 +18,10 @@ if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
 }
 
 // Path to the config file: change it here or set the environment variable RATING_CONFIG.
-// Default: protected sub folder next to the script folder, e.g. <web>/teaching-tools/rating/ → <web>/teaching-tools/config/.
+// Default: protected sub folder next to the script folder, e.g. <web>/teaching-tools/shared/rating/ → <web>/teaching-tools/config/.
 // If the file is inside the web root, its folder (or a folder above it) must contain an .htaccess with "Require all denied";
 // otherwise the script refuses to run. A folder outside the web root works as well.
-const RATING_CONFIG_PATH = __DIR__ . '/../config/rating-config.php';
+const RATING_CONFIG_PATH = __DIR__ . '/../../config/rating-config.php';
 // Allowed keys of a visualisation, e.g. "visual/netz", "erkunden/nebel", "proto/context-map", "konzept/k8"
 const RT_KEY_PATTERN = '~^[a-z0-9-]{1,40}(/[a-z0-9-]{1,40})?$~';
 

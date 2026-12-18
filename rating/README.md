@@ -16,19 +16,19 @@ Ausführliches Feedback zu einer Seite geht weiterhin über den Feedback-Button 
 docs/explorer/experiments.js   lädt beim Öffnen GET rating.php (Mittelwerte und sichtbare Kommentare)
         │  sendet Sterne / Kommentar per POST
         ▼
-…/teaching-tools/rating/rating.php   öffentlich, CORS nur für die Seite, Begrenzung je Absender
+…/teaching-tools/shared/rating/rating.php   öffentlich, CORS nur für die Seite, Begrenzung je Absender
         │  schreibt (mit Dateisperre)
         ▼
 <außerhalb des Web-Verzeichnisses>/rating-data/ratings.json
         ▲  liest, moderiert
-…/teaching-tools/rating/admin.php       mit Passwort: Kommentare freigeben, ausblenden, löschen; CSV
+…/teaching-tools/shared/rating/admin.php       mit Passwort: Kommentare freigeben, ausblenden, löschen; CSV
 ```
 
 - **Fällt der Server aus**, zeigt die Seite einen Hinweis. Sterne und Kommentare merkt sich der Browser und sendet sie beim nächsten Besuch.
 - **Eine Bewertung je Browser und Visualisierung:** Der Browser schickt eine zufällige Kennung mit. Gespeichert wird nur ihr Hash; eine neue Bewertung ersetzt die alte.
 - **Kommentare** erscheinen sofort und lassen sich im Admin ausblenden. Mit `'approval_required' => true` erscheinen sie erst nach Freigabe.
 
-Ohne Anpassung sucht das Skript die Konfiguration im geschützten Unterordner `config/` neben dem Skriptordner (`<Web>/teaching-tools/config/rating-config.php`). Liegt sie im Web-Verzeichnis, muss dieser Ordner eine `.htaccess` mit `Require all denied` haben (Vorlage: `server/config/.htaccess`), sonst verweigert das Skript den Dienst.
+Ohne Anpassung sucht das Skript die Konfiguration im geschützten Ordner `config/` zwei Ebenen über dem Skript (`<Web>/teaching-tools/config/rating-config.php`). Liegt sie im Web-Verzeichnis, muss dieser Ordner eine `.htaccess` mit `Require all denied` haben (Vorlage: `server/config/.htaccess`), sonst verweigert das Skript den Dienst.
 
 ## Einrichten auf hdmy.de (vorläufig, wie das Feedback-Relay)
 
@@ -40,15 +40,15 @@ Voraussetzung: PHP ab 7.4, HTTPS. Später zieht der Speicher auf den VServer um;
 <Web>/teaching-tools/config/.htaccess                ← aus server/config/.htaccess, sperrt den Ordner
 <Web>/teaching-tools/config/rating-config.php     ← aus config.example.php
 <Web>/teaching-tools/config/rating-data/         ← legt das Skript selbst an
-<Web>/teaching-tools/rating/rating.php         ← öffentlich, nimmt Sterne und Feedback an
-<Web>/teaching-tools/rating/admin.php             ← Moderation mit Passwort
-<Web>/teaching-tools/rating/_common.php        ← wird nur eingebunden
+<Web>/teaching-tools/shared/rating/rating.php         ← öffentlich, nimmt Sterne und Feedback an
+<Web>/teaching-tools/shared/rating/admin.php             ← Moderation mit Passwort
+<Web>/teaching-tools/shared/rating/_common.php        ← wird nur eingebunden
 ```
 
 1. **Geschützter Ordner:** `teaching-tools/config/` anlegen und `server/config/.htaccess` hineinlegen. Prüfen: eine Testdatei `config/test.txt` hochladen und `https://www.hdmy.de/teaching-tools/config/test.txt` aufrufen. Es muss „403 Forbidden“ kommen; danach die Testdatei löschen. Kommt der Text, liefert der Webserver statische Dateien an der `.htaccess` vorbei aus (bei Plesk mit nginx möglich); dann bitte melden.
 2. **Konfiguration:** `config.example.php` als `config/rating-config.php` speichern, ein zufälliges `salt` eintragen, `password_hash` vorerst leer lassen, `origins` bleibt `https://learning-fair.github.io`. Ein anderer Ort geht über `RATING_CONFIG_PATH` oben in `_common.php`.
-3. **Passwort:** `https://www.hdmy.de/teaching-tools/rating/admin.php` aufrufen und den angezeigten Hash bei `password_hash` eintragen. Sie können auch den Hash aus `menu-config.php` übernehmen, dann gilt dasselbe Passwort.
-4. **Test:** `https://www.hdmy.de/teaching-tools/rating/rating.php` liefert `{"version":1,"approval":false,"entries":{}}`. Danach auf der Seite „Visualisierungs-Experimente“ einen Stern vergeben; die Zahl unter den Sternen sollte sich ändern.
+3. **Passwort:** `https://www.hdmy.de/teaching-tools/shared/rating/admin.php` aufrufen und den angezeigten Hash bei `password_hash` eintragen. Sie können auch den Hash aus `menu-config.php` übernehmen, dann gilt dasselbe Passwort.
+4. **Test:** `https://www.hdmy.de/teaching-tools/shared/rating/rating.php` liefert `{"version":1,"approval":false,"entries":{}}`. Danach auf der Seite „Visualisierungs-Experimente“ einen Stern vergeben; die Zahl unter den Sternen sollte sich ändern.
 
 Die Adresse steht in `docs/explorer/experiments.js` (`RATING_URL`). Liegt der Ordner woanders, dort anpassen.
 

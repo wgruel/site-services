@@ -11,10 +11,10 @@ if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
 }
 
 // Path to the configuration file: adjust here or set the environment variable MENU_CONFIG.
-// Default: protected sub folder next to the script folder, e.g. <web>/teaching-tools/menu/ → <web>/teaching-tools/config/.
+// Default: protected sub folder next to the script folder, e.g. <web>/teaching-tools/shared/menu/ → <web>/teaching-tools/config/.
 // If the file is inside the web root, its folder (or a folder above it) must contain an .htaccess with "Require all denied";
 // otherwise the script refuses to run. A folder outside the web root works as well.
-const MENU_CONFIG_PATH = __DIR__ . '/../config/menu-config.php';
+const MENU_CONFIG_PATH = __DIR__ . '/../../config/menu-config.php';
 const MENU_STATES = ['on', 'link', 'off'];
 
 // Older versions used German names. They are still accepted so an existing setup keeps working.

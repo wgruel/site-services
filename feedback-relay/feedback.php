@@ -66,10 +66,10 @@ function single_line(string $t, int $max): string
 
 // ---------- Config ----------
 // Path to the config file: change it here or set the environment variable FEEDBACK_CONFIG.
-// Default: protected sub folder config/ next to the script, e.g. <web>/teaching-tools/config/feedback-config.php.
+// Default: protected folder two levels up, e.g. <web>/teaching-tools/shared/feedback/ → <web>/teaching-tools/config/feedback-config.php.
 // If the file is inside the web root, its folder (or a folder above it) must contain an .htaccess with "Require all denied";
 // otherwise the script refuses to run. A folder outside the web root works as well.
-const CONFIG_PATH = __DIR__ . '/config/feedback-config.php';
+const CONFIG_PATH = __DIR__ . '/../../config/feedback-config.php';
 
 /** true if $path could be fetched by a browser: inside the web root and not blocked by an .htaccess. */
 function is_public(string $path): bool

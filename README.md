@@ -1,0 +1,26 @@
+# Server components
+
+All PHP parts run on hdmy.de under `/teaching-tools/`. Shared services that several tools use live in `shared/`; each tool gets its own area for tool-specific parts. Configs and data sit in the locked folder `config/`.
+
+```
+/teaching-tools/
+├── config/                 locked by .htaccess (server/config/.htaccess): configs and data, never reachable by a browser
+│   ├── .htaccess
+│   ├── feedback-config.php     from server/feedback-relay/config.example.php
+│   ├── rating-config.php       from server/rating/config.example.php
+│   ├── menu-config.php         from server/menu-admin/config.example.php
+│   └── feedback-data/, rating-data/, menu-daten/   created by the scripts
+├── shared/                 services used by several tools
+│   ├── feedback/feedback.php                      server/feedback-relay/
+│   ├── rating/rating.php, admin.php, _common.php  server/rating/
+│   └── menu/status.php, admin.php, _common.php    server/menu-admin/
+├── learning-fair/          tool-specific parts of the Knowledge Map (empty for now)
+├── itx/                    tool-specific parts of it2/itx (empty for now)
+└── research/               tool-specific parts for research (empty for now)
+```
+
+Each script finds its config at `../../config/<name>-config.php` relative to its own folder. A different place is possible via the constant at the top of each script or an environment variable (`FEEDBACK_CONFIG`, `RATING_CONFIG`, `MENU_CONFIG`). Every script refuses to run if its config or data folder could be fetched by a browser.
+
+Addresses used by the site: `docs/feedback.js` (`FEEDBACK_URL`), `docs/explorer/experiments.js` (`RATING_URL`), `docs/menu.js` (`MENU_URL`).
+
+Requirements: PHP 7.4 or later with `curl` and `mbstring`, HTTPS.

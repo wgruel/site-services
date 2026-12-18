@@ -44,13 +44,13 @@ Optional: Wenn die Issues nicht unter Ihrem Namen erscheinen sollen, legen Sie d
 Standard (wie auf hdmy.de unter `/teaching-tools/`):
 
 ```
-<Web>/teaching-tools/feedback.php                  ← das Skript
+<Web>/teaching-tools/shared/feedback/feedback.php                  ← das Skript
 <Web>/teaching-tools/config/.htaccess              ← aus server/config/.htaccess, sperrt den Ordner
 <Web>/teaching-tools/config/feedback-config.php    ← Konfiguration mit Tokens
 <Web>/teaching-tools/config/feedback-data/        ← legt das Skript selbst an (Begrenzung, E-Mail-Adressen)
 ```
 
-1. Ordner `config/` neben `feedback.php` anlegen und `server/config/.htaccess` hineinlegen. Prüfen, dass eine Testdatei darin mit „403 Forbidden“ abgewiesen wird.
+1. Ordner `/teaching-tools/config/` anlegen und `server/config/.htaccess` hineinlegen. Prüfen, dass eine Testdatei darin mit „403 Forbidden“ abgewiesen wird.
 2. `config.example.php` als `config/feedback-config.php` speichern und ausfüllen: beide Tokens, ein zufälliges `salt` und bei Bedarf `mail_to` für eine kurze Benachrichtigung je Feedback. Rechte: `chmod 600`.
 3. `feedback.php` hochladen. Ein anderer Ort für die Konfiguration geht über `CONFIG_PATH` oben im Skript oder die Umgebungsvariable `FEEDBACK_CONFIG`; ein Ordner außerhalb des Web-Verzeichnisses ist ebenfalls erlaubt. Liegt die Konfiguration im Web-Verzeichnis ohne sperrende `.htaccess`, verweigert das Skript den Dienst.
 
