@@ -1,64 +1,68 @@
-# Menü-Admin (PHP)
+# Menu admin (PHP)
 
-Ein kleines Admin-Tool auf Ihrem eigenen Server, mit dem Sie die Menüpunkte der Knowledge Map ein- und ausschalten, ohne das Repository zu ändern. Es deckt die obere Menüebene ab und zusätzlich die Unterpunkte von „Visualisierungen“ und „Erkunden“.
+A small admin tool on your own server that switches the menu items of the Knowledge Map on and off without changing the repository. It covers the top menu level plus the sub items of "Visualizations" and "Explore". The admin page is available in English and German (link at the top right, or `?lang=de` / `?lang=en`).
 
-Je Menüpunkt gibt es drei Zustände:
+Each menu item has three states:
 
-| Zustand | Wirkung |
+| State | Effect |
 | --- | --- |
-| **Im Menü** | normal sichtbar |
-| **Nur per Link** | nicht im Menü, aber über direkte Links und Verweise auf der Seite erreichbar (z. B. für einen Test mit einer Gruppe) |
-| **Aus** | die Seite zeigt statt des Bereichs den Hinweis „gerade nicht verfügbar“; bei Unterpunkten erscheint die Übersicht des Oberpunkts |
+| **In menu** (`on`) | visible as usual |
+| **Link only** (`link`) | not in the menu, but reachable via direct links and references on the site (e.g. for a test with one group) |
+| **Off** (`off`) | the site shows the notice "currently not available" instead of the section; for sub items the overview of the parent item appears |
 
-Ein ausgeschalteter Oberpunkt schaltet seine Unterpunkte mit aus. „Kurse“ (Startseite) bleibt immer an.
+A parent item that is off also switches off its sub items. "Courses" (start page) is always on.
 
-## So greift alles ineinander
+## How it fits together
 
 ```
-docs/menu.json              Liste der Menüpunkte und Standardwerte (im Repository)
-        │  liest admin.php (katalog_url)
+docs/menu.json              list of menu items and defaults (in the repository)
+        │  read by admin.php (catalog_url)
         ▼
-/httpdocs/_menu/admin.php   Oberfläche mit Passwort; speichert nur Abweichungen vom Standard
-        │  schreibt
+/httpdocs/_menu/admin.php   password-protected page; saves only deviations from the default
+        │  writes
         ▼
 /config/menu-daten/status.json
-        │  liefert status.php (öffentlich, nur lesen, CORS nur für die Seite)
+        │  served by status.php (public, read only, CORS only for the site)
         ▼
-docs/menu.js                lädt beim Seitenaufruf menu.json und status.php (max. 1,5 s Wartezeit)
+docs/menu.js                loads menu.json and status.php when the page opens (waits at most 1.5 s)
 ```
 
-- **Fällt der Server aus**, gilt der Standard aus `docs/menu.json`. Die Seite bleibt also immer benutzbar.
-- **Ohne Server** lässt sich ein Menüpunkt auch direkt im Repository abschalten: in `docs/menu.json` bei `status` den Wert `an`, `link` oder `aus` eintragen.
-- **Neue Menüpunkte** trägt man in `docs/menu.json` ein; nach dem Merge erscheinen sie automatisch im Admin-Tool.
-- Die Seite speichert nichts im Browser. Der Abruf von `status.php` ist eine gewöhnliche Anfrage an den eigenen Server, ohne Cookies.
+- **If the server is down**, the defaults from `docs/menu.json` apply. The site always stays usable.
+- **Without a server** a menu item can also be switched off directly in the repository: set `status` in `docs/menu.json` to `on`, `link` or `off`.
+- **New menu items** are added to `docs/menu.json`; after the merge they appear in the admin tool automatically.
+- The site stores nothing in the browser. Fetching `status.php` is an ordinary request to your own server, without cookies.
 
-## Einrichten (Plesk, einmalig)
+## Setup (Plesk, once)
 
-Voraussetzung: PHP ab 8.1 mit `curl`, HTTPS.
+Requirements: PHP 7.4 or later with `curl` and `mbstring`, HTTPS.
 
-1. **Dateien hochladen** in einen neuen Ordner `/httpdocs/_menu/`: `admin.php`, `status.php`, `_gemeinsam.php`.
-2. **Konfiguration:** `config.example.php` als `/config/menu-config.php` speichern (außerhalb von `/httpdocs`, wie beim Feedback-Relay). Ein zufälliges `salz` eintragen, `passwort_hash` vorerst leer lassen. Liegt die Datei woanders, oben in `_gemeinsam.php` `MENU_CONFIG_PFAD` anpassen.
-3. **Passwort:** `https://learning-fair.org/_menu/admin.php` aufrufen. Solange kein Hash eingetragen ist, zeigt die Seite ein Formular, das einen Hash erzeugt. Diesen bei `passwort_hash` eintragen und die Seite neu laden. Das Passwort selbst wird nirgends gespeichert.
-4. **Test:** `https://learning-fair.org/_menu/status.php` liefert `{"version":1,"geaendert":"","status":{}}`.
+1. **Upload the files** to a new folder `/httpdocs/_menu/`: `admin.php`, `status.php`, `_common.php`.
+2. **Configuration:** save `config.example.php` as `/config/menu-config.php` (outside `/httpdocs`, like the feedback relay). Enter a random `salt` and leave `password_hash` empty for now. If the file lives elsewhere, adjust `MENU_CONFIG_PATH` at the top of `_common.php`.
+3. **Password:** open `https://learning-fair.org/_menu/admin.php`. As long as no hash is set, the page shows a form that creates one. Enter it at `password_hash` and reload the page. The password itself is not stored anywhere.
+4. **Test:** `https://learning-fair.org/_menu/status.php` returns `{"version":2,"changed":"","status":{}}`.
 
-Die Adresse von `status.php` steht in `docs/menu.js` (`MENU_URL`). Ist der Ordner ein anderer, dort anpassen.
+The address of `status.php` is set in `docs/menu.js` (`MENU_URL`). Adjust it there if the folder differs.
 
-Optional als zweite Schicht: in Plesk unter **Websites & Domains → Passwortgeschützte Verzeichnisse** nur die Datei `admin.php` bzw. den Ordner schützen. Dann aber `status.php` in einen eigenen, ungeschützten Ordner legen, sonst kann die Seite den Status nicht lesen.
+Optional second layer: in Plesk under **Websites & Domains → Password-Protected Directories**, protect only `admin.php` or the folder. In that case put `status.php` in a separate, unprotected folder, otherwise the site cannot read the status.
 
-## Sicherheit
+## Updating from the German version
 
-- Passwort nur als Hash (`password_hash`) in der Konfiguration außerhalb des Web-Verzeichnisses; das Skript verweigert den Dienst, wenn Konfiguration oder Datenordner im Web-Verzeichnis liegen.
-- Sitzung mit `HttpOnly`-, `Secure`- und `SameSite=Strict`-Cookie, Abmeldung nach 60 Minuten ohne Aktion, CSRF-Token in jedem Formular.
-- Höchstens 5 Fehlversuche je 15 Minuten und Absender (IP nur als Hash gespeichert).
-- Gespeichert werden nur bekannte Menüpunkte mit den Werten `an`, `link`, `aus`. `status.php` kann nur lesen.
-- Jede Änderung steht mit Zeit in `menu-daten/aenderungen.log` (ohne IP-Adresse).
-- Strenge Content-Security-Policy, kein JavaScript auf der Admin-Seite, `noindex`.
+Upload the three PHP files again; nothing else is needed. The new version still reads the old configuration keys (`passwort_hash`, `katalog_url`, `seite_url`, `datenordner`, `sitzung_minuten`, `salz`), the old `status.json` (values `an`/`aus`, old menu keys such as `finden`) and the old `menu.json` format. On the next save it writes the new names. The old change log `aenderungen.log` stays in the data folder; new changes go to `changes.log`.
 
-## Dateien im Datenordner
+## Security
 
-| Datei | Inhalt |
+- Password only as a hash (`password_hash`) in the configuration outside the web root; the script refuses to work if the configuration or the data folder lies inside the web root.
+- Session with `HttpOnly`, `Secure` and `SameSite=Strict` cookie, logout after 60 minutes without activity, CSRF token in every form.
+- At most 5 failed attempts per 15 minutes and sender (IP stored only as a hash).
+- Only known menu items with the values `on`, `link`, `off` are saved. `status.php` can only read.
+- Every change is recorded with its time in `menu-daten/changes.log` (without IP address).
+- Strict Content Security Policy, no JavaScript on the admin page, `noindex`.
+
+## Files in the data folder
+
+| File | Content |
 | --- | --- |
-| `status.json` | aktuelle Abweichungen vom Standard |
-| `katalog.json` | zuletzt geladene Liste der Menüpunkte (Ersatz, wenn GitHub Pages nicht erreichbar ist) |
-| `aenderungen.log` | Änderungsprotokoll |
-| `anmeldung.json` | Fehlversuche der letzten 15 Minuten |
+| `status.json` | current deviations from the default |
+| `catalog.json` | last loaded list of menu items (fallback when GitHub Pages is unreachable) |
+| `changes.log` | change log |
+| `login-attempts.json` | failed attempts of the last 15 minutes |

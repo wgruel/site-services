@@ -1,6 +1,6 @@
 # Bewertungen und Kommentare (PHP)
 
-Speichert die Sterne und Kommentare der Seite **Visualisierungs-Experimente** (`docs/explorer/experimente.js`) auf Ihrem eigenen Server. Aufgebaut wie das Menü-Admin: ein öffentliches Skript, ein Admin-Tool mit Passwort, Konfiguration und Daten außerhalb des Web-Verzeichnisses.
+Speichert die Sterne und Kommentare der Seite **Visualisierungs-Experimente** (`docs/explorer/experiments.js`) auf Ihrem eigenen Server. Aufgebaut wie das Menü-Admin: ein öffentliches Skript, ein Admin-Tool mit Passwort, Konfiguration und Daten außerhalb des Web-Verzeichnisses.
 
 ## Warum ein eigener Speicher und nicht GitHub-Issues?
 
@@ -13,7 +13,7 @@ Ausführliches Feedback zu einer Seite geht weiterhin über den Feedback-Button 
 ## So greift alles ineinander
 
 ```
-docs/explorer/experimente.js   lädt beim Öffnen GET rating.php (Mittelwerte und sichtbare Kommentare)
+docs/explorer/experiments.js   lädt beim Öffnen GET rating.php (Mittelwerte und sichtbare Kommentare)
         │  sendet Sterne / Kommentar per POST
         ▼
 …/teaching-tools/rating/rating.php   öffentlich, CORS nur für die Seite, Begrenzung je Absender
@@ -50,7 +50,7 @@ Voraussetzung: PHP ab 7.4, HTTPS. Später zieht der Speicher auf den VServer um;
 3. **Passwort:** `https://www.hdmy.de/teaching-tools/rating/admin.php` aufrufen und den angezeigten Hash bei `password_hash` eintragen. Sie können auch den Hash aus `menu-config.php` übernehmen, dann gilt dasselbe Passwort.
 4. **Test:** `https://www.hdmy.de/teaching-tools/rating/rating.php` liefert `{"version":1,"approval":false,"entries":{}}`. Danach auf der Seite „Visualisierungs-Experimente“ einen Stern vergeben; die Zahl unter den Sternen sollte sich ändern.
 
-Die Adresse steht in `docs/explorer/experimente.js` (`RATING_URL`). Liegt der Ordner woanders, dort anpassen.
+Die Adresse steht in `docs/explorer/experiments.js` (`RATING_URL`). Liegt der Ordner woanders, dort anpassen.
 
 ## Schnittstelle
 

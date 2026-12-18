@@ -1,14 +1,14 @@
 <?php
 /**
- * Menü-Status (öffentlich, nur lesen): liefert die im Admin-Tool gespeicherten Einstellungen als JSON.
- * Die Knowledge Map ruft diese Adresse beim Laden ab (docs/menu.js, Konstante MENU_URL).
+ * Menu status (public, read only): returns the settings saved in the admin tool as JSON.
+ * The Knowledge Map fetches this address on load (docs/menu.js, constant MENU_URL).
  *
- * Antwort: 200 {"version":1,"geaendert":"…","status":{"finden":"aus","visual/netz":"link",…}}
- * Enthalten sind nur Punkte, die vom Standard in menu.json abweichen.
+ * Response: 200 {"version":2,"changed":"…","status":{"find":"off","visual/netz":"link",…}}
+ * Only items that differ from the default in menu.json are included.
  */
 declare(strict_types=1);
 
-require __DIR__ . '/_gemeinsam.php';
+require __DIR__ . '/_common.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'HEAD') {
     http_response_code(405);
@@ -27,7 +27,7 @@ if ($cfg && $origin !== '' && in_array($origin, $cfg['origins'] ?? [], true)) {
 }
 if (!$cfg) {
     http_response_code(503);
-    echo '{"fehler":"Nicht eingerichtet."}';
+    echo '{"error":"Not set up."}';
     exit;
 }
-echo json_encode(menu_status_lesen($cfg), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+echo json_encode(menu_read_status($cfg), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

@@ -1,23 +1,26 @@
 <?php
 /*
- * Vorlage für menu-config.php. Die echte Datei gehört AUSSERHALB des Web-Verzeichnisses,
- * standardmäßig nach /config/menu-config.php (zwei Ebenen über /httpdocs/_menu/),
- * oder Pfad über die Umgebungsvariable MENU_CONFIG bzw. MENU_CONFIG_PFAD in _gemeinsam.php.
- * Nicht ins Repository einchecken.
+ * Template for menu-config.php. The real file belongs OUTSIDE the web root,
+ * by default at /config/menu-config.php (two levels above /httpdocs/_menu/),
+ * or set the path via the environment variable MENU_CONFIG or MENU_CONFIG_PATH in _common.php.
+ * Do not commit it to the repository.
+ *
+ * Older configurations with German keys (passwort_hash, katalog_url, seite_url, datenordner,
+ * sitzung_minuten, salz) keep working.
  */
 return [
-    // Leer lassen: admin.php zeigt dann ein Formular, das den Hash erzeugt. Diesen hier eintragen.
-    'passwort_hash'   => '',
-    // Liste der Menüpunkte mit Standardwerten (aus dem Repository, nach jedem Merge aktuell)
-    'katalog_url'     => 'https://learning-fair.github.io/knowledge-map/menu.json',
-    // Für den Knopf „Seite öffnen“
-    'seite_url'       => 'https://learning-fair.github.io/knowledge-map/',
-    // Seiten, die status.php lesen dürfen (CORS)
+    // Leave empty: admin.php then shows a form that creates the hash. Enter it here.
+    'password_hash'   => '',
+    // List of menu items with defaults (from the repository, current after every merge)
+    'catalog_url'     => 'https://learning-fair.github.io/knowledge-map/menu.json',
+    // For the "Open site" button
+    'site_url'        => 'https://learning-fair.github.io/knowledge-map/',
+    // Pages allowed to read status.php (CORS)
     'origins'         => ['https://learning-fair.github.io'],
-    // Ordner für status.json, Änderungsprotokoll und Anmeldesperre; außerhalb des Web-Verzeichnisses
-    'datenordner'     => __DIR__ . '/menu-daten',
-    // Abmeldung nach so vielen Minuten ohne Aktion
-    'sitzung_minuten' => 60,
-    // Zufällige Zeichenkette; damit werden IP-Adressen für die Anmeldesperre gehasht
-    'salz'            => 'HIER_EINE_ZUFAELLIGE_ZEICHENKETTE',
+    // Folder for status.json, change log and login lockout; outside the web root
+    'data_dir'        => __DIR__ . '/menu-daten',
+    // Log out after this many minutes without activity
+    'session_minutes' => 60,
+    // Random string; used to hash IP addresses for the login lockout
+    'salt'            => 'PUT_A_RANDOM_STRING_HERE',
 ];
