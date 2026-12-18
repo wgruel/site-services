@@ -16,8 +16,8 @@ return [
             'origins' => ['https://learning-fair.github.io'],
         ],
     ],
-    'label'          => 'einreichung',   // set on every submission
-    'approve_label'  => 'freigegeben',   // only named in the issue text; moderators set it by hand
+    'label'          => 'submission',   // set on every submission
+    'approve_label'  => 'approved',   // only named in the issue text; moderators set it by hand
     'data_dir'       => __DIR__ . '/community-data',
     'limit_per_hour' => 3,     // per sender (IP, stored only as a hash, for 24 hours)
     'limit_per_day'  => 30,    // for all senders together

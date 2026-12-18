@@ -1,12 +1,12 @@
 <?php
 /**
  * Community relay: receives a workshop ("Share with the community") or a new competency from the course site and
- * turns it into a GitHub issue with the label "einreichung" in the knowledge repository (learning-fair/knowledge-map).
+ * turns it into a GitHub issue with the label "submission" in the knowledge repository (learning-fair/knowledge-map).
  *
  * - Built like the feedback relay (../feedback-relay/feedback.php): one fixed action ("create issue"),
  *   origin check, honeypot, rate limit, token only in the protected config file.
  * - The issue is only a submission without a story, node or course marker. The owner approves it with the label
- *   "freigegeben"; data/generator/submissions.py in the knowledge repository then turns a workshop into a course
+ *   "approved"; data/generator/submissions.py in the knowledge repository then turns a workshop into a course
  *   issue and a competency into a new node.
  * - Senders cannot choose a label or a repository. Text fields are defused (no HTML comments, no mentions).
  *   The workshop JSON is cleaned (allowed keys, lengths, depth) and re-encoded by this script, so it cannot
@@ -150,8 +150,8 @@ if (is_public($configPath)) {
 }
 $cfg = require $configPath;
 $targets = (array)($cfg['targets'] ?? []);
-$label = (string)($cfg['label'] ?? 'einreichung');
-$approveLabel = (string)($cfg['approve_label'] ?? 'freigegeben');
+$label = (string)($cfg['label'] ?? 'submission');
+$approveLabel = (string)($cfg['approve_label'] ?? 'approved');
 $dataDir = rtrim((string)($cfg['data_dir'] ?? dirname($configPath) . '/community-data'), '/');
 
 // ---------- CORS ----------

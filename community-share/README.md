@@ -1,13 +1,13 @@
 # Community relay (PHP)
 
-Receives a **workshop** from the workshop builder (“Mit der Community teilen”) or a **new competency** from the course site and creates an issue with the label `einreichung` in `learning-fair/knowledge-map`. Built like the [feedback relay](../feedback-relay/README.md): nobody needs a GitHub account, and the token never leaves the server.
+Receives a **workshop** from the workshop builder (“Mit der Community teilen”) or a **new competency** from the course site and creates an issue with the label `submission` in `learning-fair/knowledge-map`. Built like the [feedback relay](../feedback-relay/README.md): nobody needs a GitHub account, and the token never leaves the server.
 
 ## Flow
 
 ```
-Course site (learning-tools) ──POST──► /teaching-tools/shared/community/share.php ──► issue, label "einreichung"
+Course site (learning-tools) ──POST──► /teaching-tools/shared/community/share.php ──► issue, label "submission"
                                                                                          │ owner checks it,
-                                                                                         │ sets label "freigegeben"
+                                                                                         │ sets label "approved"
                                                                                          ▼
      knowledge-map, workflow "Back up issues and build graph", data/generator/submissions.py:
      workshop → course issue C<number> (label "Community-Workshop"), competency → label "Neuer Knoten" → node ID
@@ -19,7 +19,7 @@ Course site, menu “Community” ◄──────────── data.j
 
 - **Only create:** the script only calls “create issue”. Approving is a separate step by the owner.
 - **No marker:** submissions carry no story, node or course marker, so they appear neither in the graph nor on the site before approval.
-- **Fixed form:** title (`Workshop: …` or `Knoten: …`), layout and label `einreichung` are set by the script.
+- **Fixed form:** title (`Workshop: …` or `Knoten: …`), layout and label `submission` are set by the script.
 - **Clean data:** text is defused like feedback (no HTML comments, no @-mentions, no code fences, no headings or separators that would change the sections). The workshop JSON is cleaned (simple keys, strings at most 2000 characters, at most 8 levels) and re-encoded with `<`, `>`, `&`, `'`, `` ` `` and `@` escaped; at most about 45,000 characters.
 - **Competency:** area from the fixed list of the template “Neuer Knoten” (e.g. `SA`), question or description, optional links to stories or areas.
 - **Licence:** the sender must confirm CC BY 4.0. **Name:** optional and public. **E-mail:** optional, only in `follow-ups.csv` on the server.
