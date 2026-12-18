@@ -20,7 +20,7 @@ date_default_timezone_set('Europe/Berlin');
 
 const MAX_BODY = 8000;
 
-function respond(int $status, array $data): never
+function respond(int $status, array $data): void
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');

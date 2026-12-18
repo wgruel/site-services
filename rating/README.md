@@ -32,7 +32,7 @@ Ohne Anpassung sucht das Skript die Konfiguration im geschützten Unterordner `c
 
 ## Einrichten auf hdmy.de (vorläufig, wie das Feedback-Relay)
 
-Voraussetzung: PHP ab 8.1, HTTPS. Später zieht der Speicher auf den VServer um; dann nur die Schritte wiederholen und `RATING_URL` ändern. Die Daten aus `ratings.json` lassen sich einfach mitnehmen.
+Voraussetzung: PHP ab 7.4, HTTPS. Später zieht der Speicher auf den VServer um; dann nur die Schritte wiederholen und `RATING_URL` ändern. Die Daten aus `ratings.json` lassen sich einfach mitnehmen.
 
 **Hochladen:**
 

@@ -28,7 +28,7 @@ function h(string $t): string
     return htmlspecialchars($t, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-function page(string $title, string $body): never
+function page(string $title, string $body): void
 {
     echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<meta name="robots" content="noindex, nofollow"><title>' . h($title) . ' · Bewertungs-Admin</title><style>'

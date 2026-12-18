@@ -4,6 +4,14 @@
  */
 declare(strict_types=1);
 
+// PHP 7.4 compatibility (str_starts_with exists only from PHP 8.0 on)
+if (!function_exists('str_starts_with')) {
+    function str_starts_with(string $haystack, string $needle): bool
+    {
+        return strncmp($haystack, $needle, strlen($needle)) === 0;
+    }
+}
+
 if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
     http_response_code(404);
     exit;
@@ -95,7 +103,7 @@ function rt_write_json(string $path, array $data): bool
  * Read, modify and write under an exclusive lock so that concurrent ratings do not overwrite each other.
  * $fn receives the data by reference and returns false if nothing should be written.
  */
-function rt_update(array $cfg, callable $fn): mixed
+function rt_update(array $cfg, callable $fn)
 {
     $lock = fopen(rt_file($cfg, 'ratings.lock'), 'c');
     if (!$lock || !flock($lock, LOCK_EX)) {

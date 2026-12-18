@@ -21,6 +21,14 @@
  */
 declare(strict_types=1);
 
+// PHP 7.4 compatibility (str_starts_with exists only from PHP 8.0 on)
+if (!function_exists('str_starts_with')) {
+    function str_starts_with(string $haystack, string $needle): bool
+    {
+        return strncmp($haystack, $needle, strlen($needle)) === 0;
+    }
+}
+
 const MAX_BODY = 20000;
 
 function respond(int $status, array $data): void
@@ -94,7 +102,7 @@ if (is_public($configPath)) {
 }
 $cfg = require $configPath;
 // Config keys: English names first, the old German names still work
-$opt = fn(string $en, string $de, mixed $default = null): mixed => $cfg[$en] ?? $cfg[$de] ?? $default;
+$opt = fn(string $en, string $de, $default = null) => $cfg[$en] ?? $cfg[$de] ?? $default;
 $targets = (array)$opt('targets', 'ziele', []);
 $label = (string)($cfg['label'] ?? 'feedback');
 $dataDir = rtrim((string)$opt('data_dir', 'datenordner', dirname($configPath) . '/feedback-data'), '/');

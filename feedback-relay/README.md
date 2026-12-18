@@ -17,7 +17,7 @@ Ein kleines PHP-Skript auf Ihrem eigenen Server. Es nimmt Feedback vom Feedback-
 
 ## Einrichten (macht der Lehrende selbst)
 
-Voraussetzung: PHP ab 8.0 mit der Erweiterung `curl` und HTTPS auf dem Server.
+Voraussetzung: PHP ab 7.4 mit der Erweiterung `curl` und HTTPS auf dem Server.
 
 ### 1. Zwei Tokens anlegen
 
