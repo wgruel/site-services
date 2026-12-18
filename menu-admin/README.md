@@ -18,10 +18,10 @@ A parent item that is off also switches off its sub items. "Courses" (start page
 docs/menu.json              list of menu items and defaults (in the repository)
         │  read by admin.php (catalog_url)
         ▼
-/httpdocs/_menu/admin.php   password-protected page; saves only deviations from the default
+/teaching-tools/menu/admin.php   password-protected page; saves only deviations from the default
         │  writes
         ▼
-/config/menu-daten/status.json
+/teaching-tools/config/menu-daten/status.json
         │  served by status.php (public, read only, CORS only for the site)
         ▼
 docs/menu.js                loads menu.json and status.php when the page opens (waits at most 1.5 s)
@@ -36,10 +36,12 @@ docs/menu.js                loads menu.json and status.php when the page opens (
 
 Requirements: PHP 7.4 or later with `curl` and `mbstring`, HTTPS.
 
-1. **Upload the files** to a new folder `/httpdocs/_menu/`: `admin.php`, `status.php`, `_common.php`.
-2. **Configuration:** save `config.example.php` as `/config/menu-config.php` (outside `/httpdocs`, like the feedback relay). Enter a random `salt` and leave `password_hash` empty for now. If the file lives elsewhere, adjust `MENU_CONFIG_PATH` at the top of `_common.php`.
-3. **Password:** open `https://learning-fair.org/_menu/admin.php`. As long as no hash is set, the page shows a form that creates one. Enter it at `password_hash` and reload the page. The password itself is not stored anywhere.
-4. **Test:** `https://learning-fair.org/_menu/status.php` returns `{"version":2,"changed":"","status":{}}`.
+Everything lives under `/teaching-tools/` on hdmy.de, like the feedback relay and the rating store.
+
+1. **Upload the files** to the folder `/teaching-tools/menu/`: `admin.php`, `status.php`, `_common.php`.
+2. **Configuration:** save `config.example.php` as `/teaching-tools/config/menu-config.php` (the folder locked by `.htaccess`, see `server/config/.htaccess`). Enter a random `salt` and leave `password_hash` empty for now. If the file lives elsewhere, adjust `MENU_CONFIG_PATH` at the top of `_common.php`.
+3. **Password:** open `https://www.hdmy.de/teaching-tools/menu/admin.php`. As long as no hash is set, the page shows a form that creates one. Enter it at `password_hash` and reload the page. The password itself is not stored anywhere.
+4. **Test:** `https://www.hdmy.de/teaching-tools/menu/status.php` returns `{"version":2,"changed":"","status":{}}`.
 
 The address of `status.php` is set in `docs/menu.js` (`MENU_URL`). Adjust it there if the folder differs.
 

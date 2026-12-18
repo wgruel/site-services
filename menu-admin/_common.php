@@ -11,8 +11,10 @@ if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
 }
 
 // Path to the configuration file: adjust here or set the environment variable MENU_CONFIG.
-// Default for Plesk: /httpdocs/_menu/ → /config/menu-config.php
-const MENU_CONFIG_PATH = __DIR__ . '/../../config/menu-config.php';
+// Default: protected sub folder next to the script folder, e.g. <web>/teaching-tools/menu/ → <web>/teaching-tools/config/.
+// If the file is inside the web root, its folder (or a folder above it) must contain an .htaccess with "Require all denied";
+// otherwise the script refuses to run. A folder outside the web root works as well.
+const MENU_CONFIG_PATH = __DIR__ . '/../config/menu-config.php';
 const MENU_STATES = ['on', 'link', 'off'];
 
 // Older versions used German names. They are still accepted so an existing setup keeps working.
@@ -57,12 +59,26 @@ function menu_key(string $key): string
     return implode('/', $parts);
 }
 
-/** true if $path lies inside the web root (where it could be downloaded). */
+/** true if $path could be fetched by a browser: inside the web root and not blocked by an .htaccess. */
+/** true if $path could be fetched by a browser: inside the web root and not blocked by an .htaccess. */
 function menu_in_web_root(string $path): bool
 {
     $root = realpath((string)($_SERVER['DOCUMENT_ROOT'] ?? ''));
     $real = realpath($path);
-    return $root && $real && menu_starts_with($real . '/', rtrim($root, '/') . '/');
+    if (!$root || !$real || !menu_starts_with($real . '/', rtrim($root, '/') . '/')) {
+        return false;
+    }
+    // Walk up to the web root looking for an .htaccess that denies all requests
+    for ($dir = is_dir($real) ? $real : dirname($real); strlen($dir) >= strlen($root); $dir = dirname($dir)) {
+        $ht = @file_get_contents($dir . '/.htaccess');
+        if ($ht !== false && preg_match('/^\s*(Require\s+all\s+denied|Deny\s+from\s+all)\b/mi', $ht)) {
+            return false;
+        }
+        if ($dir === dirname($dir)) {
+            break;
+        }
+    }
+    return true;
 }
 
 /** Load the configuration; null if it is missing, incomplete or inside the web root. */

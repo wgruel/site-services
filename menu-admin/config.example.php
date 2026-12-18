@@ -1,8 +1,8 @@
 <?php
 /*
- * Template for menu-config.php. The real file belongs OUTSIDE the web root,
- * by default at /config/menu-config.php (two levels above /httpdocs/_menu/),
- * or set the path via the environment variable MENU_CONFIG or MENU_CONFIG_PATH in _common.php.
+ * Template for menu-config.php. Put the real file into the folder teaching-tools/config/, which is locked
+ * by an .htaccess (or outside the web root), next to feedback-config.php and rating-config.php.
+ * Other location: MENU_CONFIG_PATH in _common.php or the environment variable MENU_CONFIG.
  * Do not commit it to the repository.
  *
  * Older configurations with German keys (passwort_hash, katalog_url, seite_url, datenordner,
