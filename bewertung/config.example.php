@@ -1,7 +1,7 @@
 <?php
 /*
- * Vorlage für bewertung-config.php. Die echte Datei gehört AUSSERHALB des Web-Verzeichnisses,
- * z. B. neben feedback-config.php des Feedback-Relays. Pfad in _gemeinsam.php (BEWERTUNG_CONFIG_PFAD)
+ * Vorlage für bewertung-config.php. Die echte Datei gehört in den per .htaccess gesperrten Ordner teaching-tools/config/ (oder außerhalb des Web-Verzeichnisses),
+ * neben feedback-config.php des Feedback-Relays. Anderer Ort: BEWERTUNG_CONFIG_PFAD in _gemeinsam.php
  * eintragen oder über die Umgebungsvariable BEWERTUNG_CONFIG setzen.
  * Nicht ins Repository einchecken.
  */

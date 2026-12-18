@@ -9,18 +9,33 @@ if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
     exit;
 }
 
-// Pfad zur Konfigurationsdatei (AUSSERHALB des Web-Verzeichnisses): hier anpassen oder Umgebungsvariable
-// BEWERTUNG_CONFIG setzen. Standard: eine Ebene über dem Web-Verzeichnis, z. B. <Web>/teaching-tools/bewertung/ → <Web>/../bewertung-config.php
-// ist nur richtig, wenn das Web-Verzeichnis eine Ebene unter dem Konto liegt; sonst bitte anpassen.
-const BEWERTUNG_CONFIG_PFAD = __DIR__ . '/../../../bewertung-config.php';
+// Pfad zur Konfigurationsdatei: hier anpassen oder Umgebungsvariable BEWERTUNG_CONFIG setzen.
+// Standard: geschützter Unterordner neben dem Skriptordner, z. B. <Web>/teaching-tools/bewertung/ → <Web>/teaching-tools/config/.
+// Liegt die Datei im Web-Verzeichnis, muss ihr Ordner (oder ein Ordner darüber) eine .htaccess mit „Require all denied“ haben;
+// sonst verweigert das Skript den Dienst. Ein Ordner außerhalb des Web-Verzeichnisses geht ebenfalls.
+const BEWERTUNG_CONFIG_PFAD = __DIR__ . '/../config/bewertung-config.php';
 // Erlaubte Schlüssel einer Visualisierung, z. B. "visual/netz", "erkunden/nebel", "proto/context-map", "konzept/k8"
 const BW_KEY_MUSTER = '~^[a-z0-9-]{1,40}(/[a-z0-9-]{1,40})?$~';
 
+/** true, wenn $pfad per Browser abrufbar wäre: im Web-Verzeichnis und ohne sperrende .htaccess. */
 function bw_im_web(string $pfad): bool
 {
     $root = realpath((string)($_SERVER['DOCUMENT_ROOT'] ?? ''));
     $echt = realpath($pfad);
-    return $root && $echt && str_starts_with($echt . '/', rtrim($root, '/') . '/');
+    if (!$root || !$echt || !str_starts_with($echt . '/', rtrim($root, '/') . '/')) {
+        return false;
+    }
+    // Ordner bis hinauf zum Web-Verzeichnis nach einer .htaccess absuchen, die jeden Abruf sperrt
+    for ($d = is_dir($echt) ? $echt : dirname($echt); strlen($d) >= strlen($root); $d = dirname($d)) {
+        $h = @file_get_contents($d . '/.htaccess');
+        if ($h !== false && preg_match('/^\s*(Require\s+all\s+denied|Deny\s+from\s+all)\b/mi', $h)) {
+            return false;
+        }
+        if ($d === dirname($d)) {
+            break;
+        }
+    }
+    return true;
 }
 
 /** Konfiguration laden; null, wenn sie fehlt, unvollständig ist oder im Web-Verzeichnis liegt. */

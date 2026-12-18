@@ -28,7 +28,7 @@ docs/explorer/experimente.js   lädt beim Öffnen GET bewertung.php (Mittelwerte
 - **Eine Bewertung je Browser und Visualisierung:** Der Browser schickt eine zufällige Kennung mit. Gespeichert wird nur ihr Hash; eine neue Bewertung ersetzt die alte.
 - **Kommentare** erscheinen sofort und lassen sich im Admin ausblenden. Mit `'freigabe_noetig' => true` erscheinen sie erst nach Freigabe.
 
-Ohne Anpassung sucht das Skript die Konfiguration eine Ebene über dem Web-Verzeichnis (`<Web-Verzeichnis>/../bewertung-config.php`).
+Ohne Anpassung sucht das Skript die Konfiguration im geschützten Unterordner `config/` neben dem Skriptordner (`<Web>/teaching-tools/config/bewertung-config.php`). Liegt sie im Web-Verzeichnis, muss dieser Ordner eine `.htaccess` mit `Require all denied` haben (Vorlage: `server/config/.htaccess`), sonst verweigert das Skript den Dienst.
 
 ## Einrichten auf hdmy.de (vorläufig, wie das Feedback-Relay)
 
@@ -37,15 +37,16 @@ Voraussetzung: PHP ab 8.1, HTTPS. Später zieht der Speicher auf den VServer um;
 **Hochladen:**
 
 ```
-<Web-Verzeichnis>/teaching-tools/bewertung/bewertung.php   ← öffentlich, nimmt Sterne und Feedback an
-<Web-Verzeichnis>/teaching-tools/bewertung/admin.php       ← Moderation mit Passwort
-<Web-Verzeichnis>/teaching-tools/bewertung/_gemeinsam.php  ← wird nur eingebunden
-<außerhalb des Web-Verzeichnisses>/bewertung-config.php    ← aus config.example.php, NICHT ins Web-Verzeichnis
-<außerhalb des Web-Verzeichnisses>/bewertung-daten/        ← legt das Skript selbst an
+<Web>/teaching-tools/config/.htaccess                ← aus server/config/.htaccess, sperrt den Ordner
+<Web>/teaching-tools/config/bewertung-config.php     ← aus config.example.php
+<Web>/teaching-tools/config/bewertung-daten/         ← legt das Skript selbst an
+<Web>/teaching-tools/bewertung/bewertung.php         ← öffentlich, nimmt Sterne und Feedback an
+<Web>/teaching-tools/bewertung/admin.php             ← Moderation mit Passwort
+<Web>/teaching-tools/bewertung/_gemeinsam.php        ← wird nur eingebunden
 ```
 
-1. **Konfiguration:** `config.example.php` als `bewertung-config.php` dort speichern, wo auch `feedback-config.php` des Feedback-Relays liegt (außerhalb des Web-Verzeichnisses). Ein zufälliges `salz` eintragen, `passwort_hash` vorerst leer lassen, `origins` bleibt `https://learning-fair.github.io`. Rechte: `chmod 600 bewertung-config.php`.
-2. **Pfad eintragen:** oben in `_gemeinsam.php` bei `BEWERTUNG_CONFIG_PFAD` den Pfad zu dieser Datei eintragen, so wie beim Relay `CONFIG_PFAD` in `feedback.php` (alternativ Umgebungsvariable `BEWERTUNG_CONFIG`). Liegt die Datei im Web-Verzeichnis, verweigert das Skript den Dienst.
+1. **Geschützter Ordner:** `teaching-tools/config/` anlegen und `server/config/.htaccess` hineinlegen. Prüfen: eine Testdatei `config/test.txt` hochladen und `https://www.hdmy.de/teaching-tools/config/test.txt` aufrufen. Es muss „403 Forbidden“ kommen; danach die Testdatei löschen. Kommt der Text, liefert der Webserver statische Dateien an der `.htaccess` vorbei aus (bei Plesk mit nginx möglich); dann bitte melden.
+2. **Konfiguration:** `config.example.php` als `config/bewertung-config.php` speichern, ein zufälliges `salz` eintragen, `passwort_hash` vorerst leer lassen, `origins` bleibt `https://learning-fair.github.io`. Ein anderer Ort geht über `BEWERTUNG_CONFIG_PFAD` oben in `_gemeinsam.php`.
 3. **Passwort:** `https://www.hdmy.de/teaching-tools/bewertung/admin.php` aufrufen und den angezeigten Hash bei `passwort_hash` eintragen. Sie können auch den Hash aus `menu-config.php` übernehmen, dann gilt dasselbe Passwort.
 4. **Test:** `https://www.hdmy.de/teaching-tools/bewertung/bewertung.php` liefert `{"version":1,"freigabe":false,"eintraege":{}}`. Danach auf der Seite „Visualisierungs-Experimente“ einen Stern vergeben; die Zahl unter den Sternen sollte sich ändern.
 

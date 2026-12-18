@@ -1,7 +1,7 @@
 <?php
 /*
- * Vorlage für feedback-config.php. Die echte Datei gehört AUSSERHALB des Web-Verzeichnisses,
- * standardmäßig eine Ebene über feedback.php (oder Pfad über die Umgebungsvariable FEEDBACK_CONFIG).
+ * Vorlage für feedback-config.php. Die echte Datei gehört in den per .htaccess gesperrten Ordner teaching-tools/config/ (oder außerhalb des Web-Verzeichnisses),
+ * Anderer Ort: CONFIG_PFAD in feedback.php oder Umgebungsvariable FEEDBACK_CONFIG.
  * Nie ins Repository einchecken: Sie enthält die Tokens.
  *
  * Je Ziel ein eigener fein begrenzter Token (Fine-grained personal access token), weil ein solcher
