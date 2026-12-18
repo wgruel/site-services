@@ -1,5 +1,7 @@
 # Server components
 
+Shared PHP services (feedback relay, rating, menu admin) for several teaching tools. Moved with full history from `learning-fair/knowledge-map/server/` on 18.12.2026; the tools call them by URL, so nothing on the server changes.
+
 All PHP parts run on hdmy.de under `/teaching-tools/`. Shared services that several tools use live in `shared/`; each tool gets its own area for tool-specific parts. Configs and data sit in the locked folder `config/`.
 
 ```
@@ -21,6 +23,6 @@ All PHP parts run on hdmy.de under `/teaching-tools/`. Shared services that seve
 
 Each script finds its config at `../../config/<name>-config.php` relative to its own folder. A different place is possible via the constant at the top of each script or an environment variable (`FEEDBACK_CONFIG`, `RATING_CONFIG`, `MENU_CONFIG`). Every script refuses to run if its config or data folder could be fetched by a browser.
 
-Addresses used by the site: `docs/feedback.js` (`FEEDBACK_URL`), `docs/explorer/experiments.js` (`RATING_URL`), `docs/menu.js` (`MENU_URL`).
+Addresses used by the course site (repository `learning-fair/knowledge-map`, later `course-builder`): `docs/feedback.js` (`FEEDBACK_URL`), `docs/explorer/experiments.js` (`RATING_URL`), `docs/menu.js` (`MENU_URL`).
 
 Requirements: PHP 7.4 or later with `curl` and `mbstring`, HTTPS.

@@ -1,0 +1,4 @@
+# Configs with secrets live only on the server (see README)
+*-config.php
+config/*-data/
+config/menu-daten/
