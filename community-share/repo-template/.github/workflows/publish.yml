@@ -1,0 +1,58 @@
+# Publishes a submitted workshop once a moderator sets the label "freigegeben",
+# and rebuilds gallery.json whenever files in workshops/ change (e.g. a moderator deletes one).
+name: Publish workshop
+
+on:
+  issues:
+    types: [labeled]
+  push:
+    branches: [main]
+    paths: ["workshops/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: publish-workshops
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name != 'issues' || github.event.label.name == 'freigegeben'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Store workshop and rebuild gallery
+        id: publish
+        run: node scripts/publish.mjs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add workshops gallery.json
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "${{ steps.publish.outputs.message || 'Rebuild gallery' }}"
+          git push
+      - name: Comment and close the issue
+        if: github.event_name == 'issues' && steps.publish.outputs.file != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE: ${{ steps.publish.outputs.file }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh api "repos/${{ github.repository }}/issues/$NUMBER/comments" \
+            -f body="Freigegeben und veröffentlicht: \`$FILE\`. Der Workshop erscheint in wenigen Minuten in der Community-Galerie des Workshop-Builders."
+          gh api -X PATCH "repos/${{ github.repository }}/issues/$NUMBER" -f state=closed -f state_reason=completed
+      - name: Report a problem on the issue
+        if: failure() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh api "repos/${{ github.repository }}/issues/$NUMBER/comments" \
+            -f body="Veröffentlichung fehlgeschlagen. Details im Actions-Log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Bitte den JSON-Block prüfen, das Label entfernen und erneut setzen."
