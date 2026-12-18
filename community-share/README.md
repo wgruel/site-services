@@ -26,7 +26,7 @@ Builder, view “Community” ◄── reads gallery.json and the workshop file
 
 ## Setup
 
-1. In GitHub create the repository `learning-fair/community-workshops` (its starting files: workflow, publish script, README; prepared in the project files under `community-workshops/`) with the labels `einreichung` and `freigegeben`.
+1. In GitHub create the repository `learning-fair/community-workshops` (starting files in [`repo-template/`](repo-template/): workflow, publish script, README with moderation checklist; copy them into the new repository. Variant “everything in learning-tools”: [`repo-template/variant-same-repo/`](repo-template/variant-same-repo/README.md)) with the labels `einreichung` and `freigegeben`.
 2. Create a fine-grained token: resource owner `learning-fair`, only the repository `community-workshops`, Issues: Read and write. Nothing else.
 3. On the server:
 
