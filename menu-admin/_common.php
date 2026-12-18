@@ -27,12 +27,23 @@ const MENU_LEGACY_CONFIG = [
     'sitzung_minuten' => 'session_minutes',
     'salz' => 'salt',
 ];
-// Old top-level menu keys (see docs/routes.js); sub keys are passed through unchanged.
+// Old menu keys (see docs/routes.js): top level and sub sections.
 const MENU_LEGACY_KEYS = [
     'kurs' => 'course', 'finden' => 'find', 'baukasten' => 'builder', 'bibliothek' => 'library',
     'methoden' => 'methods', 'konzepte' => 'concepts', 'prinzipien' => 'principles',
     'experimente' => 'experiments', 'erkunden' => 'explore', 'ideen' => 'ideas',
     'ros-spielplatz' => 'ros-playground',
+];
+const MENU_LEGACY_SUBS = [
+    'visual' => [
+        'uebersicht' => 'overview', 'roentgen' => 'xray', 'stapel' => 'stack', 'netz' => 'network',
+        'galaxie' => 'galaxy', 'pfade' => 'paths', 'lektionsweg' => 'lesson-path', 'buendel' => 'bundle',
+        'kette' => 'flow',
+    ],
+    'explore' => [
+        'kompass' => 'compass', 'leinwand' => 'canvas', 'ubahn' => 'metro', 'stadt' => 'city',
+        'nebel' => 'fog', 'sprung' => 'leap', 'liste' => 'list',
+    ],
 ];
 
 /** str_starts_with() for PHP 7.4 (the server still runs it). */
@@ -51,15 +62,17 @@ function menu_state($value): ?string
     return in_array($value, MENU_STATES, true) ? $value : null;
 }
 
-/** Current name of a menu key ('finden/x' → 'find/x'). */
+/** Current name of a menu key ('erkunden/kompass' → 'explore/compass'). */
 function menu_key(string $key): string
 {
     $parts = explode('/', $key, 2);
     $parts[0] = MENU_LEGACY_KEYS[$parts[0]] ?? $parts[0];
+    if (isset($parts[1])) {
+        $parts[1] = MENU_LEGACY_SUBS[$parts[0]][$parts[1]] ?? $parts[1];
+    }
     return implode('/', $parts);
 }
 
-/** true if $path could be fetched by a browser: inside the web root and not blocked by an .htaccess. */
 /** true if $path could be fetched by a browser: inside the web root and not blocked by an .htaccess. */
 function menu_in_web_root(string $path): bool
 {
